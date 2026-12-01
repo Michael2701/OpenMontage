@@ -58,12 +58,14 @@ class SpeechAPI(BaseTool):
         raise PriceQuoteRequired("Obtain a current account-specific speech quote")
 
     def execute(self, inputs):
+        stage = "validate"
         try:
             validate(inputs, self.input_schema)
             if self.capability in {
                 "tts",
                 "voice_conversion",
                 "music_generation",
+                "sound_effects",
             } and inputs.get("output_path"):
                 fmt = inputs.get("output_format", "mp3")
                 if isinstance(fmt, dict):
@@ -78,11 +80,14 @@ class SpeechAPI(BaseTool):
             key = os.getenv(self.credential)
             if not key:
                 raise ValueError(self.install_instructions)
+            stage = "provider"
             return self.generate(inputs, key)
         except Exception as exc:
             # requests exception text may contain signed URLs; no request body/header logging.
+            # Failures before the provider call are reported as not submitted (production control releases them).
             return ToolResult(
-                success=False, error=f"{self.name}: {type(exc).__name__}: {exc}"
+                success=False, error=f"{self.name}: {type(exc).__name__}: {exc}",
+                data={"provider_submitted": False} if stage == "validate" else {},
             )
 
     @abstractmethod

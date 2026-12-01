@@ -68,6 +68,7 @@ class DirectClipSearch(BaseTool):
     execution_mode = ExecutionMode.SYNC
     determinism = Determinism.DETERMINISTIC
     runtime = ToolRuntime.HYBRID  # local disk + network APIs
+    billing = "free"  # production control: free stock/search API: no provider billing
 
     dependencies = [
         "python:requests",

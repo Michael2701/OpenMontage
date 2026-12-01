@@ -34,6 +34,7 @@ class BgRemove(BaseTool):
     execution_mode = ExecutionMode.SYNC
     determinism = Determinism.DETERMINISTIC
     runtime = ToolRuntime.HYBRID
+    billing = "free"  # production control: local rembg (model download only), no provider billing
 
     dependencies = ["python:rembg", "python:PIL"]
     install_instructions = (

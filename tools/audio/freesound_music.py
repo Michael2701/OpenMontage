@@ -38,6 +38,7 @@ class FreesoundMusic(BaseTool):
     execution_mode = ExecutionMode.SYNC
     determinism = Determinism.DETERMINISTIC
     runtime = ToolRuntime.API
+    billing = "free"  # production control: free stock/search API: no provider billing
 
     dependencies = []  # checked dynamically via env var
     install_instructions = (

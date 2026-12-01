@@ -1,0 +1,60 @@
+# Production settings of this machine for the fork's own tools: every path and tool setting lives here, easy to
+# change. Edit values here; code reads them via lib/production_settings.py.
+# Precedence: environment variable (named in each comment) > this file > built-in default. "~" is expanded.
+# Series-specific settings (which series analytics works on, its start date, its sources) live in the series folder:
+# projects/_series/<id>/series.json and projects/_series/<id>/config/production.yaml.
+
+comfyui:
+  url: http://127.0.0.1:8188            # env COMFYUI_SERVER_URL
+  models_dir: ~/AI/ComfyUI/models        # where the Qwen-Image weights live (setup hints only)
+
+resolve:
+  container: davincibox                  # env RESOLVE_CONTAINER — distrobox/podman container running Resolve Studio
+  cache_dir: ~/.cache/openmontage/davinci_resolve
+
+kling:
+  cli: kling                             # env KLING_CLI — the official Kling CLI binary (owner's subscription)
+  # Credits Kling really charges, used by kling_cli_video to settle a completed job whose provider responses carry no
+  # creditsConsumed (credits_basis "price-table"; the submit response omits it for about 2 of 3 image jobs and
+  # query_tasks never returns it). Only prices confirmed by provider-reported jobs (the kling_jobs ledgers, counted
+  # 2026-11-28). `when`: argument values that must match; per: image (x imageCount) | second (x duration) | job.
+  prices:
+    - {model: kling-image-v3_0_omni, when: {img_resolution: 2k}, per: image, credits: 2,
+       source: "223 jobs x 4 images = 8, 1 job x 2 images = 4"}
+    - {model: kling-image-o1, when: {img_resolution: 2k}, per: image, credits: 1, source: "1 job x 1 image = 1"}
+    - {model: kling-video-v2_5, when: {resolution: 720p, enable_audio: "false"}, per: second, credits: 3,
+       source: "34 jobs x 5 s = 15"}
+    - {model: kling-video-v2_5, when: {resolution: 1080p, enable_audio: "false"}, per: second, credits: 5,
+       source: "1 job x 10 s = 50"}
+    - {model: kling-video-v4_0, when: {resolution: 720p}, per: second, credits: 10,
+       source: "43 jobs x 5 s = 50, with and without audio"}
+
+# Verified prices (lib/prod_analytics seed): a price change is a NEW row with a new effective_from, never an edit.
+pricing: []                            # verified prices: [{provider, model, unit, price, resource, effective_from, conditions, source}]
+
+# Fixed subscriptions, kept apart from marginal generation cost (account level).
+subscriptions: []                      # fixed subscriptions: [{provider, plan, monthly_usd, started_on, source}]
+
+blender:
+  executable: ~/Applications/blender-5.3.0-linux-x64/blender   # env BLENDER_BIN — official build from blender.org
+
+faces:
+  opencv_zoo: ~/AI/models/opencv_zoo     # env OPENCV_ZOO — YuNet + SFace models for the face checks
+
+analytics:
+  db_filename: production.db             # inside <active series>/analytics/
+  ops_log_filename: ops.jsonl
+  dashboard_host: 127.0.0.1
+  dashboard_port: 8765
+  locale: ru                             # dashboard language: en | ru
+  claude_projects_dir: ~/.claude/projects  # Claude Code transcripts; this repo's folder is derived from its path
+
+qc:
+  geometry_radius_px: 12                 # qc geometry: a reference edge counts as matched within this distance
+  geometry_min_matched: 0.5              #   fail below this share of matched reference edges
+  geometry_max_median_px: 10             #   fail above this median distance
+
+archives: {}                           # series folders moved into zip archives: {<series id>: <path to .zip>}
+
+notify:
+  call_owner: ""                      # optional: a command that notifies the owner (e.g. a voice call script)

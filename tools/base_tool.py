@@ -416,9 +416,14 @@ class BaseTool(ABC):
         super().__init_subclass__(**kwargs)
         impl = cls.__dict__.get("execute")
         if impl is not None and not getattr(impl, "__isabstractmethod__", False):
-            # Cache is outermost: a hit skips both the live call and its event
-            # emission. Instrumentation wraps the raw implementation beneath it.
-            cls.execute = _cache_execute(_instrument_execute(impl))
+            # Cache is outermost: a hit skips the live call, its control check and
+            # its event emission. Production control (lib/production_control)
+            # sits beneath the cache: every paid call that reaches a provider
+            # through any route passes it. Instrumentation wraps the raw
+            # implementation beneath both.
+            from lib.production_control.runtime import control_execute
+
+            cls.execute = _cache_execute(control_execute(_instrument_execute(impl)))
 
     # --- Identity (override in subclasses) ---
     name: str = ""
@@ -446,6 +451,13 @@ class BaseTool(ABC):
     best_for: list[str] = []
     not_good_for: list[str] = []
     provider_matrix: dict[str, Any] = {}
+
+    # --- Billing (production control, lib/production_control) ---
+    # "paid" | "free" | "delegating" (selects another tool and calls its
+    # execute). Unset: runtime API/HYBRID count as paid (fail closed),
+    # LOCAL/LOCAL_GPU as free. Paid tools in a controlled project need owner
+    # authority, locked inputs and budget before they run.
+    billing: str = ""
 
     # --- Resource & retry ---
     resource_profile: ResourceProfile = ResourceProfile()
@@ -563,6 +575,16 @@ class BaseTool(ABC):
     def estimate_cost(self, inputs: dict[str, Any]) -> float:
         """Estimate cost in USD for the given inputs. Override for paid tools."""
         return 0.0
+
+    def control_actual_charge(self, result: "ToolResult", resource: str) -> Optional[float]:
+        """Provider-reported actual cost of a finished call in `resource` units, or None if unknown.
+
+        Production control charges the reserved estimate when this returns None.
+        """
+        cost = getattr(result, "cost_usd", None)
+        if resource == "usd" and isinstance(cost, (int, float)) and cost > 0:
+            return float(cost)
+        return None
 
     def estimate_runtime(self, inputs: dict[str, Any]) -> float:
         """Estimate runtime in seconds. Override for long-running tools."""

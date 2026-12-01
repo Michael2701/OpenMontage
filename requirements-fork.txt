@@ -1,0 +1,4 @@
+# Fork-only Python dependencies (upstream requirements.txt stays untouched)
+elevenlabs>=2.78
+fal-client
+opencv-python-headless   # prod_analytics QC (continuity board, flicker)

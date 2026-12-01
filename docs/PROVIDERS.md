@@ -113,6 +113,9 @@ DASHSCOPE_API_KEY=           # Alibaba DashScope (Qwen image gen, TTS, ASR with 
 AZURE_SPEECH_KEY=            # Azure AI Speech — azure_stt (Fast Transcription) + azure_tts (neural narration)
 AZURE_SPEECH_REGION=         # Speech resource region, e.g. eastus
 
+# TYPESAFE AI (Jev: structured yes/no, label, score and box judgments; paid per input token)
+TYPESAFE_API_KEY=            # typesafe_jev (operation analysis.external)
+
 # MULTI-MODEL GATEWAY (one key, 6+ tools)
 FAL_KEY=                     # FLUX, Recraft, Kling, Veo, MiniMax video
 MINIMAX_API_KEY=             # MiniMax first-party image + MiniMax H3 video generation
@@ -169,6 +172,51 @@ stable contract for them at the time of this update.
 ---
 
 ## Cloud Providers
+
+### TypeSafe AI — Jev (structured analysis)
+
+Tool `typesafe_jev` (`tools/analysis/typesafe_jev.py`): one call asks the System One model Jev any number of
+questions about a state (text/JSON) and optional images, and returns typed answers — `noul` (yes/no probability 0–1),
+`choice` (one label of 1–255 with probabilities), `score` (ordered 1–10 levels), `box` (normalised box on an image).
+No free-form text, no sampling parameters.
+
+#### Setup
+`TYPESAFE_API_KEY` in `.env` (key from https://console.typesafe.ai/keys). Agents never read the key: they run
+`bin/om typesafe_jev --unit UNIT --inputs REQUEST.json` and production control decides (operation `analysis.external`).
+
+#### API notes (docs.typesafe.ai, read 2026-12-01)
+- `POST https://api.typesafe.ai/v1/systemone`, `Authorization: Bearer`; models `jev-latest` (default), `jev-1.14.0`.
+- Images: PNG/JPEG, ≤ 16 MiB, each side 280–1568 px, 78,400–2,458,624 pixels, no EXIF rotation, at most 16 per call,
+  each key referenced in the state or a question; checked before sending (resize first). `box` needs an image.
+- State + questions ≤ 150 KB of JSON (keeps a call far below the 1-cent reservation); long-context mode not offered.
+- Refusals 400/401/413/415/422 release the reservation; 429/529/5xx/timeouts count as maybe processed.
+  The provider labels images "Dreamer-ready", not production-ready. Hosted in the US; not trained on customer data.
+- The tool does not retry (production control's retry limit applies); a reply that does not answer every question
+  is a failure (its tokens are still charged), never a "no".
+
+#### Pricing
+$42 per billion input tokens; output tokens free. The charge is computed from `usage.input_tokens` (a 1568×1568 frame
+plus a few questions is well under $0.001).
+
+#### FCC binding (projects under production control)
+Changing `.fcc/bindings.json` needs a new owner `config` approval, and the owner's delegation needs a `usd` budget that
+permits `analysis.external`. The FCC hook needs a `fixed` or `rate` cost, so the reservation is a fixed 1 cent per call;
+the actual charge (tokens) replaces it after the call.
+
+```json
+"analysis.external": {
+  "cost": {"fixed": 0.01, "resource": "usd"},
+  "cost_class": "paid",
+  "entries": [
+    {"args": {"dry_run_flags": ["--dry-run"], "value_flags": ["--unit", "--inputs", "--stage", "--skill", "--attempt"]},
+     "entry": {"program": ["bin/om"], "subcommand": ["typesafe_jev"]}, "unit": "{--unit}"},
+    {"entry": {"instrument": "openmontage"}}
+  ],
+  "instrument_enforced": true,
+  "requires": ["authorization", "budget", "retry_limit"]
+}
+```
+and in `forbidden_mcp_tools`: `{"pattern": "mcp__.*typesafe.*", "reason": "provider MCP tools bypass the instrument boundary"}`.
 
 ### xAI — Grok Image + Video
 

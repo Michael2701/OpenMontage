@@ -80,6 +80,7 @@ class ThreeJSAssetCatalog(BaseTool):
     execution_mode = ExecutionMode.SYNC
     determinism = Determinism.DETERMINISTIC
     runtime = ToolRuntime.HYBRID
+    billing = "free"  # production control: free stock/search API: no provider billing
     dependencies: list[str] = []
     install_instructions = "Network access for install; no API key. Bundled catalogs are CC0."
     agent_skills = ["threejs-world-generation", "threejs-loaders", "threejs-materials", "threejs-textures"]

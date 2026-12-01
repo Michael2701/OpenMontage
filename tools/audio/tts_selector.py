@@ -27,6 +27,7 @@ class TTSSelector(BaseTool):
     provider = "selector"
     stability = ToolStability.BETA
     runtime = ToolRuntime.HYBRID
+    billing = "delegating"  # production control: selects a provider tool and calls its execute(); that call is controlled
     agent_skills = ["text-to-speech", "elevenlabs"]
 
     capabilities = [

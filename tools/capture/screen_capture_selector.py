@@ -34,6 +34,7 @@ class ScreenCaptureSelector(BaseTool):
     execution_mode = ExecutionMode.SYNC
     determinism = Determinism.DETERMINISTIC
     runtime = ToolRuntime.HYBRID
+    billing = "delegating"  # production control: selects a provider tool and calls its execute(); that call is controlled
 
     # `screen-demo` named the Layer 2 pipeline directory, not a Layer 3 skill,
     # so it never resolved. No Layer 3 skill covers OS screen capture — the

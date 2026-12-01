@@ -81,6 +81,7 @@ class CorpusBuilder(BaseTool):
     execution_mode = ExecutionMode.SYNC
     determinism = Determinism.DETERMINISTIC
     runtime = ToolRuntime.HYBRID  # local compute + network APIs
+    billing = "free"  # production control: free stock/search API: no provider billing
 
     dependencies = [
         "python:cv2",

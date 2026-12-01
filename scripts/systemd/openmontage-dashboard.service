@@ -1,0 +1,18 @@
+# Production analytics dashboard of the active series.
+# Host/port: production_settings.yaml analytics.dashboard_*; series: series.json production_analytics.active.
+# Install:  systemctl --user link "$PWD/scripts/systemd/openmontage-dashboard.service"
+#           systemctl --user enable --now openmontage-dashboard.service
+# Logs:     journalctl --user -u openmontage-dashboard
+[Unit]
+Description=OpenMontage production analytics dashboard
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Documents/Projects/OpenMontage
+ExecStart=%h/Documents/Projects/OpenMontage/.venv/bin/python -m lib.prod_analytics serve
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

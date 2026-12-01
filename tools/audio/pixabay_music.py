@@ -44,6 +44,7 @@ class PixabayMusic(BaseTool):
     execution_mode = ExecutionMode.SYNC
     determinism = Determinism.DETERMINISTIC
     runtime = ToolRuntime.API
+    billing = "free"  # production control: free stock/search API: no provider billing
 
     dependencies = []  # no API key needed — web scraping
     install_instructions = (

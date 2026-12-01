@@ -31,6 +31,7 @@ class PexelsVideo(BaseTool):
     execution_mode = ExecutionMode.SYNC
     determinism = Determinism.DETERMINISTIC
     runtime = ToolRuntime.API
+    billing = "free"  # production control: free stock/search API: no provider billing
 
     dependencies = ["env:PEXELS_API_KEY"]
     install_instructions = (
